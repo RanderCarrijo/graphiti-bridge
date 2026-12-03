@@ -100,3 +100,15 @@ Run `python -m unittest discover -s tests -v` for the service and core tests and
 ## License
 
 MIT. See LICENSE. Graphiti and Obsidian are separate projects with their own licenses and terms.
+
+### Verify a release
+
+Download the release assets and verify their GitHub build attestations:
+
+```sh
+gh attestation verify main.js --repo RanderCarrijo/graphiti-bridge
+gh attestation verify styles.css --repo RanderCarrijo/graphiti-bridge
+gh attestation verify manifest.json --repo RanderCarrijo/graphiti-bridge
+```
+
+Attestations are available starting with version 2.0.1.

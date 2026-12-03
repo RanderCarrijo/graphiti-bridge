@@ -1,4 +1,4 @@
-import { App, ItemView, Notice, Plugin, PluginSettingTab, SecretComponent, Setting, WorkspaceLeaf } from "obsidian";
+import { App, ItemView, Notice, Plugin, PluginSettingTab, SecretComponent, SettingDefinition, WorkspaceLeaf } from "obsidian";
 import { BridgeClient, isActive, isHistorical, parseSettings, Settings, Status } from "./client";
 
 const VIEW = "graphiti-bridge";
@@ -39,39 +39,59 @@ export default class GraphitiBridge extends Plugin {
 
   onunload(): void {
     for (const leaf of this.app.workspace.getLeavesOfType(VIEW)) {
-      if (leaf.view instanceof GraphitiView) leaf.view.reset();
+      if (leaf.view instanceof GraphitiView) leaf.view.disconnect();
     }
-    this.app.workspace.detachLeavesOfType(VIEW);
   }
 }
 
 class GraphitiSettings extends PluginSettingTab {
   constructor(app: App, private readonly bridge: GraphitiBridge) { super(app, bridge); }
 
-  display(): void {
-    const el = this.containerEl;
-    el.empty();
-    el.createEl("p", { text: "Graphiti Bridge · Rander Carrijo" });
-    el.createEl("p", { text: "Connect to a separately installed local bridge. No provider account or provider credential is stored by this plugin." });
-    new Setting(el).setName("Local bridge port").setDesc("Only 127.0.0.1 is supported in this build.")
-      .addText(input => input.setValue(String(this.bridge.bridgeSettings.port)).onChange(async value => {
-        const n = Number(value);
-        if (/^\d+$/.test(value) && Number.isInteger(n) && n >= 1024 && n <= 65535) await this.bridge.update({ port: n });
-      }));
-    new Setting(el).setName("Vault identifier").setDesc("Use the identifier configured in the local service.")
-      .addText(input => input.setValue(this.bridge.bridgeSettings.vaultId).onChange(async value =>
-        this.bridge.update({ vaultId: value.trim() })));
-    new Setting(el).setName("Bridge token").setDesc("Select a secret from Obsidian's secret storage.")
-      .addComponent(parent => new SecretComponent(this.app, parent)
-        .setValue(this.bridge.bridgeSettings.secretName).onChange(value => void this.bridge.update({ secretName: value ?? "" })));
-    new Setting(el).setName("Test connection").addButton(button => button.setButtonText("Test").onClick(async () => {
-      button.setDisabled(true);
-      try {
-        const status = await this.bridge.client().status();
-        new Notice(status.capabilities.search ? "Bridge connected; search available." : "Bridge connected; search unavailable.");
-      } catch (error) { new Notice(error instanceof Error ? error.message : "Connection failed."); }
-      finally { button.setDisabled(false); }
-    }));
+  getSettingDefinitions(): SettingDefinition[] {
+    return [
+      {
+        name: "Local bridge port",
+        desc: "Connect to a separately installed bridge at 127.0.0.1.",
+        render: setting => {
+          setting.addText(input => input.setValue(String(this.bridge.bridgeSettings.port)).onChange(async value => {
+            const port = Number(value);
+            if (/^\d+$/.test(value) && Number.isInteger(port) && port >= 1024 && port <= 65535) {
+              await this.bridge.update({ port });
+            }
+          }));
+        },
+      },
+      {
+        name: "Vault identifier",
+        desc: "Use the identifier configured in the local service.",
+        render: setting => {
+          setting.addText(input => input.setValue(this.bridge.bridgeSettings.vaultId).onChange(async value => {
+            await this.bridge.update({ vaultId: value.trim() });
+          }));
+        },
+      },
+      {
+        name: "Bridge token",
+        desc: "Select a secret from Obsidian's secret storage. No provider account or provider credential is stored by this plugin.",
+        render: setting => {
+          setting.addComponent(parent => new SecretComponent(this.app, parent)
+            .setValue(this.bridge.bridgeSettings.secretName).onChange(value => void this.bridge.update({ secretName: value ?? "" })));
+        },
+      },
+      {
+        name: "Test connection",
+        render: setting => {
+          setting.addButton(button => button.setButtonText("Test").onClick(async () => {
+            button.setDisabled(true);
+            try {
+              const status = await this.bridge.client().status();
+              new Notice(status.capabilities.search ? "Bridge connected; search available." : "Bridge connected; search unavailable.");
+            } catch (error) { new Notice(error instanceof Error ? error.message : "Connection failed."); }
+            finally { button.setDisabled(false); }
+          }));
+        },
+      },
+    ];
   }
 }
 
@@ -84,15 +104,16 @@ class GraphitiView extends ItemView {
   getDisplayText(): string { return "Graphiti Bridge"; }
   getIcon(): string { return "network"; }
 
-  reset(): void {
+  disconnect(): void {
     this.controller?.abort();
     this.controller = undefined;
     this.connected = undefined;
-    this.render();
   }
 
+  reset(): void { this.disconnect(); this.render(); }
+
   async onOpen(): Promise<void> { this.render(); }
-  async onClose(): Promise<void> { this.controller?.abort(); this.controller = undefined; this.connected = undefined; }
+  async onClose(): Promise<void> { this.disconnect(); }
 
   private render(): void {
     const root = this.contentEl;

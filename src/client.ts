@@ -81,8 +81,8 @@ function call(port: number, token: string, path: "/v1/status" | "/v1/search", bo
         catch { reject(new Error("Invalid response JSON.")); }
       });
     });
-    const timer = setTimeout(() => req.destroy(new Error("Bridge request timed out.")), 25_000);
-    req.on("close", () => clearTimeout(timer));
+    const timer = window.setTimeout(() => req.destroy(new Error("Bridge request timed out.")), 25_000);
+    req.on("close", () => window.clearTimeout(timer));
     req.on("error", reject);
     req.end(payload);
   });
@@ -109,7 +109,7 @@ export class BridgeClient {
         workflow = { database, projection, ingestion };
       }
     }
-    return { version: 1, vault_id: this.settings.vaultId, groups: result.groups as string[],
+    return { version: 1, vault_id: this.settings.vaultId, groups: result.groups,
       capabilities: { search: caps.search, projection: caps.projection, ingestion: caps.ingestion }, workflow };
   }
 
