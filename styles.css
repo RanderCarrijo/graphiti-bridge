@@ -1,0 +1,7 @@
+.graphiti-bridge { display: flex; flex-direction: column; gap: var(--size-4-3); }
+.graphiti-bridge .gb-card { display: grid; gap: var(--size-4-3); padding: var(--size-4-3); border: 1px solid var(--background-modifier-border); border-radius: var(--radius-m); }
+.graphiti-bridge input[type=search], .graphiti-bridge select { width: 100%; min-width: 0; }
+.graphiti-bridge .gb-actions { display: flex; align-items: center; gap: var(--size-4-2); }
+.graphiti-bridge .gb-results { list-style: none; margin: 0; padding: 0; }
+.graphiti-bridge .gb-results li { border-block-start: 1px solid var(--background-modifier-border); padding-block: var(--size-4-3); overflow-wrap: anywhere; }
+.graphiti-bridge small { color: var(--text-muted); }

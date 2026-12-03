@@ -1,0 +1,11 @@
+node_modules/
+main.js
+*.sqlite*
+__pycache__/
+*.pyc
+.env
+.env.*
+!*.example
+config.local.json
+coverage/
+.DS_Store
