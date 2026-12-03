@@ -5,3 +5,6 @@
 .graphiti-bridge .gb-results { list-style: none; margin: 0; padding: 0; }
 .graphiti-bridge .gb-results li { border-block-start: 1px solid var(--background-modifier-border); padding-block: var(--size-4-3); overflow-wrap: anywhere; }
 .graphiti-bridge small { color: var(--text-muted); }
+.graphiti-bridge details.gb-card > summary { cursor: pointer; }
+.graphiti-bridge details.gb-card form { display: grid; gap: var(--size-4-3); }
+.graphiti-bridge .gb-card [role=status] { margin: 0; }

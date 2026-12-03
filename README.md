@@ -2,9 +2,15 @@
 
 Connect Obsidian to a local Graphiti knowledge graph. Maintained by **Rander Carrijo**.
 
-**Current release scope:** Authenticated, read-only search of an existing Graphiti server. This release does not ingest files, project notes, install a server, or migrate a vault. If your Graphiti deployment already performs ingestion and projection, it remains responsible for both.
+**Current release scope:** Search Markdown notes anywhere in the open vault, or opt into authenticated, read-only search of an existing Graphiti server. This release does not ingest files, project notes, install a server, or migrate a vault. If your Graphiti deployment already performs ingestion and projection, it remains responsible for both.
 
-## What you need
+## Search your whole vault
+
+Open **Graphiti Bridge: Open panel**, enter a word or terms under **Search the whole vault**, and select **Search vault**. It searches Markdown paths and text across projects, including notes that Graphiti has not indexed. It ignores case and accents and shows up to 30 matching notes, with their paths. Select a result to open the note. This mode works offline, requires no companion or token, and never sends the query or note text to Graphiti.
+
+To search facts instead, expand **Search Graphiti facts by project**. Only the groups authorized by the companion can be selected.
+
+## What you need for Graphiti fact search
 
 Graphiti Bridge is a **read-only Obsidian interface**, not a Graphiti installer. It works with a compatible Graphiti MCP server and a small Python companion, all on the same computer. The plugin does not install or update either service.
 
@@ -60,7 +66,7 @@ Never paste a provider key into Obsidian. A supported local model and embedding 
 
    Copy the three files into `.obsidian/plugins/graphiti-bridge/` inside the test vault, next to one another. Reload the vault if Obsidian does not list the new plugin, and enable **Graphiti Bridge** under Community plugins. No Community Directory approval is needed for a manual local install.
 4. In **Settings → Graphiti Bridge**, set **Local bridge port** to `18180` (or the port you chose) and **Vault identifier** to `test-vault` (or your identifier). Under **Bridge token**, create or select an Obsidian secret containing the same Bridge token. Select **Test** and check that search is available.
-5. Open the command palette, run **Graphiti Bridge: Open panel**, and select **Connect / refresh**. Confirm **Connected · read-only**. Select your group and search for the fact you seeded or already know. Seeing the expected fact with its status is the success check, not just seeing the panel open.
+5. Open the command palette, run **Graphiti Bridge: Open panel**, expand **Search Graphiti facts by project**, and select **Connect / refresh**. Confirm **Connected · read-only**. Select your group and search for the fact you seeded or already know. Seeing the expected fact with its status is the success check, not just seeing the panel open.
 
 ### If something does not work
 
@@ -71,7 +77,7 @@ Never paste a provider key into Obsidian. A supported local model and embedding 
 
 ### If you use an agent workflow such as `$rd`
 
-Keep it configured as before. The plugin does not edit your notes, register decisions or replace an agent's project context or MCP connection. It only queries Graphiti through a separate, read-only companion. Do not stop your existing ingestion or projection services to install it.
+Keep it configured as before. The plugin does not edit your notes, register decisions or replace an agent's project context or MCP connection. Vault search only reads Obsidian notes locally. Fact search uses a separate, read-only companion. Do not stop your existing ingestion or projection services to install it.
 
 ## Existing Graphiti workflow
 
@@ -85,7 +91,7 @@ for scheduling, ingesting and writing notes. The bridge does not start or replac
 
 ## Network and privacy disclosures
 
-The plugin connects only to the configured port on 127.0.0.1. It sends the bridge token, vault identifier, selected group and search query. The local companion service forwards search requests to a separately configured loopback Graphiti MCP endpoint. Graphiti may contact a configured external inference or embedding service depending on the user's server configuration. Review that service's data handling before connecting. The plugin does not contain provider credentials, telemetry, analytics, external assets, automatic installation or automatic updates. It does not read files outside the vault. The plugin does not read or write vault notes.
+The plugin connects only to the configured port on 127.0.0.1. It sends the bridge token, vault identifier, selected group and search query. The local companion service forwards search requests to a separately configured loopback Graphiti MCP endpoint. Graphiti may contact a configured external inference or embedding service depending on the user's server configuration. Review that service's data handling before connecting. The plugin does not contain provider credentials, telemetry, analytics, external assets, automatic installation or automatic updates. It does not read files outside the vault. Vault search reads only Markdown notes in the current vault through the Obsidian API, and never sends them or its query over the network. Neither search mode writes notes.
 
 Graphiti's reference MCP implementation does not enforce authentication or authorization; restrict access to trusted local processes. The bridge token and group allowlist protect its own endpoints, but do not protect an independently accessible upstream port. Multi-user deployments and remote access are not supported. See SECURITY.md.
 
@@ -95,7 +101,7 @@ Run `python -m bridge.audit /path/to/test-vault` to inspect the legacy folder la
 
 ## Tests
 
-Run `python -m unittest discover -s tests -v` for the service and core tests and `npm run build` for type checking and compilation. The CI matrix is intended to exercise macOS, Windows and Linux. Unit tests use isolated fixtures; they are not end-to-end validation of Graphiti, Obsidian or database persistence.
+Run `npm test` for the service and vault search tests and `npm run build` for type checking and compilation. The CI matrix is intended to exercise macOS, Windows and Linux. Unit tests use isolated fixtures; they are not end-to-end validation of Graphiti, Obsidian or database persistence.
 
 ## License
 

@@ -1,9 +1,9 @@
 {
   "id": "graphiti-bridge",
   "name": "Graphiti Bridge",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "minAppVersion": "1.14.4",
-  "description": "Explore temporal knowledge graphs and connect your vault to a local Graphiti service.",
+  "description": "Search every note in your vault locally and explore facts from a local Graphiti service.",
   "author": "Rander Carrijo",
   "isDesktopOnly": true
 }

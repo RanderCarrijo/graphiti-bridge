@@ -1,4 +1,5 @@
 import { App, ItemView, Notice, Plugin, PluginSettingTab, SecretComponent, SettingDefinition, WorkspaceLeaf } from "obsidian";
+import { searchVault } from "./vault-search";
 import { BridgeClient, isActive, isHistorical, parseSettings, Settings, Status } from "./client";
 
 const VIEW = "graphiti-bridge";
@@ -97,6 +98,7 @@ class GraphitiSettings extends PluginSettingTab {
 
 class GraphitiView extends ItemView {
   private controller?: AbortController;
+  private vaultController?: AbortController;
   private connected?: Status;
 
   constructor(leaf: WorkspaceLeaf, private readonly bridge: GraphitiBridge) { super(leaf); }
@@ -106,6 +108,8 @@ class GraphitiView extends ItemView {
 
   disconnect(): void {
     this.controller?.abort();
+    this.vaultController?.abort();
+    this.vaultController = undefined;
     this.controller = undefined;
     this.connected = undefined;
   }
@@ -120,11 +124,14 @@ class GraphitiView extends ItemView {
     root.empty();
     root.addClass("graphiti-bridge");
     root.createEl("h2", { text: "Graphiti Bridge" });
-    const statusEl = root.createEl("p", { text: "Not connected", attr: { role: "status" } });
-    const connect = root.createEl("button", { text: "Connect / refresh" });
-    const workflowEl = root.createEl("p", { attr: { role: "status" } });
+    this.renderVaultSearch(root);
+    const graphiti = root.createEl("details", { cls: "gb-card" });
+    graphiti.createEl("summary", { text: "Search Graphiti facts by project" });
+    const statusEl = graphiti.createEl("p", { text: "Not connected", attr: { role: "status" } });
+    const connect = graphiti.createEl("button", { text: "Connect / refresh" });
+    const workflowEl = graphiti.createEl("p", { attr: { role: "status" } });
     workflowEl.hidden = true;
-    const form = root.createEl("form", { cls: "gb-card" });
+    const form = graphiti.createEl("form");
     const group = form.createEl("select", { attr: { "aria-label": "Project" } });
     const query = form.createEl("input", { attr: { type: "search", placeholder: "Search facts", "aria-label": "Search facts", maxlength: "500", required: "true" } });
     const history = form.createEl("label", { cls: "gb-actions" });
@@ -132,7 +139,7 @@ class GraphitiView extends ItemView {
     history.appendText("Include historical and scheduled facts");
     const search = form.createEl("button", { text: "Search", attr: { type: "submit" }, cls: "mod-cta" });
     search.disabled = true;
-    const list = root.createEl("ul", { cls: "gb-results" });
+    const list = graphiti.createEl("ul", { cls: "gb-results" });
     root.createEl("small", { text: "Rander Carrijo · " + this.bridge.manifest.version });
 
     const begin = (): AbortController => {
@@ -201,4 +208,43 @@ class GraphitiView extends ItemView {
       }
     };
   }
+  private renderVaultSearch(root: HTMLElement): void {
+    const form = root.createEl("form", { cls: "gb-card" });
+    const query = form.createEl("label", { text: "Search the whole vault" }).createEl("input", {
+      attr: { type: "search", placeholder: "Search note titles and text", maxlength: "500", required: "true" },
+    });
+    form.createEl("button", { text: "Search vault", attr: { type: "submit" }, cls: "mod-cta" });
+    const status = form.createEl("p", { attr: { role: "status" } });
+    const results = root.createEl("ul", { cls: "gb-results" });
+    form.onsubmit = async event => {
+      event.preventDefault();
+      this.vaultController?.abort();
+      const run = new AbortController();
+      this.vaultController = run;
+      const term = query.value.trim();
+      results.empty();
+      if (!term) { status.setText("Enter a search term."); return; }
+      status.setText("Searching this vault...");
+      try {
+        const vault = this.app.vault;
+        const result = await searchVault(vault.getMarkdownFiles(), file => vault.cachedRead(file), term, run.signal);
+        if (run.signal.aborted) return;
+        for (const file of result.matches) {
+          const item = results.createEl("li");
+          const open = item.createEl("button", { text: file.basename });
+          open.onclick = async () => {
+            try { await this.app.workspace.getLeaf("tab").openFile(file); }
+            catch { new Notice("Could not open this note."); }
+          };
+          item.createEl("p", { text: file.path });
+        }
+        let summary = result.truncated ? "Showing the first 30 matching notes." : `${result.matches.length} matching notes.`;
+        if (result.unreadable) summary += ` ${result.unreadable} notes could not be read.`;
+        status.setText(summary);
+      } catch {
+        if (!run.signal.aborted) status.setText("Vault search failed.");
+      }
+    };
+  }
+
 }
