@@ -11,9 +11,9 @@
     "test": "python -m unittest discover -s tests -v && node --experimental-strip-types --test tests/vault-search.test.mjs"
   },
   "devDependencies": {
-    "@types/node": "22.15.3",
-    "esbuild": "0.25.5",
-    "obsidian": "1.14.4",
-    "typescript": "5.8.3"
+    "@types/node": "22.20.7",
+    "esbuild": "0.25.12",
+    "obsidian": "1.16.0",
+    "typescript": "5.9.3"
   }
 }
