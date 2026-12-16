@@ -7,12 +7,14 @@ import http.client
 import json
 import os
 import re
+from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 from .mcp import MCP, ProtocolError, parse_json
 
 MAX_REQUEST = 8192
+ACTIVE_SEARCH_CANDIDATES = 100
 TOKEN_PATTERN = re.compile(r"[A-Za-z0-9_-]{32,256}\Z")
 ID_PATTERN = re.compile(r"[A-Za-z0-9_.-]{1,128}\Z")
 
@@ -114,19 +116,32 @@ class Handler(BaseHTTPRequestHandler):
                 return
             query = data.get("query")
             limit = data.get("limit")
+            active_only = data.get("active_only", False)
             if (not isinstance(query, str) or not 1 <= len(query.strip()) <= 500
-                    or type(limit) is not int or not 1 <= limit <= 30):
+                    or type(limit) is not int or not 1 <= limit <= 30 or type(active_only) is not bool):
                 raise ValueError
         except (ValueError, TypeError, UnicodeError, OSError, ProtocolError):
             self.respond(400, {"error": "Invalid request"})
             return
+        candidate_limit = ACTIVE_SEARCH_CANDIDATES if active_only else limit
         try:
             with MCP(self.server.endpoint) as client:
-                facts = client.search(data["group_id"], query.strip(), limit)
+                facts = client.search(data["group_id"], query.strip(), candidate_limit)
         except (OSError, http.client.HTTPException, ProtocolError, ValueError):
             self.respond(502, {"error": "Upstream search unavailable"})
             return
-        self.respond(200, {"facts": facts})
+        if not active_only:
+            self.respond(200, {"facts": facts})
+            return
+        now = datetime.now(UTC)
+        active = [
+            fact for fact in facts
+            if (fact["valid_at"] is None or datetime.fromisoformat(fact["valid_at"]) <= now)
+            and all(fact[key] is None or datetime.fromisoformat(fact[key]) > now
+                    for key in ("invalid_at", "expired_at"))
+        ]
+        self.respond(200, {"facts": active[:limit],
+                           "candidate_limit_reached": len(active) < limit and len(facts) == candidate_limit})
 
 
 def main():

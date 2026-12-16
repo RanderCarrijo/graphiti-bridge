@@ -55,9 +55,19 @@ class FixtureHandler(BaseHTTPRequestHandler):
                 if args["group_ids"] != ["test-project"]:
                     self.reply(400)
                     return
-                result = {"structuredContent": {"facts": [{"uuid": "fixture-fact", "group_id": "test-project",
-                    "fact": "An archived design was replaced.", "valid_at": "2026-01-01T00:00:00Z",
-                    "invalid_at": "2026-02-01T00:00:00Z"}]}}
+                archived = {"uuid": "fixture-fact", "group_id": "test-project",
+                            "fact": "An archived design was replaced.", "valid_at": "2000-01-01T00:00:00Z",
+                            "invalid_at": "2000-02-01T00:00:00Z"}
+                facts = [dict(archived, uuid=f"archived-{i}") for i in range(30)]
+                facts[0] = archived
+                facts.extend([
+                    dict(archived, uuid="expired", invalid_at=None, expired_at="2000-02-01T00:00:00Z"),
+                    dict(archived, uuid="scheduled", invalid_at=None, valid_at="9999-01-01T00:00:00Z"),
+                    dict(archived, uuid="active", invalid_at=None, valid_at=None),
+                ])
+                if args["query"] == "archive":
+                    facts = [dict(archived, uuid=f"archived-{i}") for i in range(101)]
+                result = {"structuredContent": {"facts": facts[:args["max_facts"]]}}
             else:
                 self.reply(400)
                 return
@@ -102,7 +112,21 @@ class TransportTests(unittest.TestCase):
             self.assertEqual(response.status, 200)
             facts = json.loads(response.read())["facts"]
             self.assertEqual(facts[0]["uuid"], "fixture-fact")
-            self.assertEqual(facts[0]["invalid_at"], "2026-02-01T00:00:00Z")
+            self.assertEqual(facts[0]["invalid_at"], "2000-02-01T00:00:00Z")
+            conn.request("POST", "/v1/search", json.dumps({"vault_id": "test-vault",
+                "group_id": "test-project", "query": "design", "limit": 30, "active_only": True}),
+                {"Authorization": "Bearer " + token, "Content-Type": "application/json"})
+            response = conn.getresponse()
+            self.assertEqual(response.status, 200)
+            payload = json.loads(response.read())
+            self.assertEqual([fact["uuid"] for fact in payload["facts"]], ["active"])
+            self.assertFalse(payload["candidate_limit_reached"])
+            conn.request("POST", "/v1/search", json.dumps({"vault_id": "test-vault",
+                "group_id": "test-project", "query": "archive", "limit": 30, "active_only": True}),
+                {"Authorization": "Bearer " + token, "Content-Type": "application/json"})
+            response = conn.getresponse()
+            self.assertEqual(response.status, 200)
+            self.assertEqual(json.loads(response.read()), {"facts": [], "candidate_limit_reached": True})
         finally:
             conn.close()
             for server in reversed(servers):

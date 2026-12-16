@@ -72,7 +72,7 @@ Never paste a provider key into Obsidian. A supported local model and embedding 
 
 - **Connection failed:** check that the companion is running and that the port, vault identifier and Bridge token agree. Do not replace the Bridge token with a provider key.
 - **Connected · upstream unavailable:** the companion answered, but the Graphiti MCP server did not offer compatible search. Check the upstream endpoint and protocol; HTTP success on its own is not a compatibility check.
-- **Zero matching facts:** confirm the exact group and search for a known fact. If a write was just queued, wait for it to become searchable. Historical and scheduled facts are hidden by default.
+- **Zero matching facts:** confirm the exact group and search for a known fact. If a write was just queued, wait for it to become searchable. Historical and scheduled facts are hidden by default. The companion checks up to 100 candidates for active facts and the panel indicates when that limit may have hidden more matches. Update both the plugin and the Python companion to use this behavior.
 - **Stop the manual session:** press Ctrl+C in the companion's terminal. Your Graphiti server, database and vault stay in place.
 
 ### If you use an agent workflow such as `$rd`
@@ -101,7 +101,7 @@ Run `python -m bridge.audit /path/to/test-vault` to inspect the legacy folder la
 
 ## Tests
 
-Run `npm test` for the service and vault search tests and `npm run build` for type checking and compilation. The CI matrix is intended to exercise macOS, Windows and Linux. Unit tests use isolated fixtures; they are not end-to-end validation of Graphiti, Obsidian or database persistence.
+Run `npm test` for the service and vault search tests and `npm run build` for type checking and compilation. Pull requests and pushes to main run both commands on Linux with Node.js 22 and Python 3.11. Unit tests use isolated fixtures; they are not end-to-end validation of Graphiti, Obsidian or database persistence.
 
 ## License
 

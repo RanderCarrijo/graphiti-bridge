@@ -113,11 +113,12 @@ export class BridgeClient {
       capabilities: { search: caps.search, projection: caps.projection, ingestion: caps.ingestion }, workflow };
   }
 
-  async search(group: string, query: string, signal?: AbortSignal): Promise<Fact[]> {
+  async search(group: string, query: string, activeOnly: boolean, signal?: AbortSignal):
+    Promise<{ facts: Fact[]; candidateLimitReached: boolean }> {
     const response = object(await call(this.settings.port, this.token, "/v1/search",
-      { vault_id: this.settings.vaultId, group_id: group, query, limit: 30 }, signal));
+      { vault_id: this.settings.vaultId, group_id: group, query, limit: 30, active_only: activeOnly }, signal));
     if (!Array.isArray(response.facts)) throw new Error("Invalid facts response.");
-    return response.facts.map(value => {
+    const facts = response.facts.map(value => {
       const fact = object(value);
       if (typeof fact.fact !== "string" || typeof fact.uuid !== "string" || fact.group_id !== group) {
         throw new Error("Unexpected fact scope or format.");
@@ -130,5 +131,8 @@ export class BridgeClient {
       }
       return fact as unknown as Fact;
     });
+    const candidateLimitReached = activeOnly && (response.candidate_limit_reached === true ||
+      (response.candidate_limit_reached === undefined && facts.length === 30));
+    return { facts, candidateLimitReached };
   }
 }

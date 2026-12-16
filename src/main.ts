@@ -185,14 +185,16 @@ class GraphitiView extends ItemView {
     form.onsubmit = async event => {
       event.preventDefault();
       const selected = group.value;
+      const activeOnly = !include.checked;
       if (!this.connected?.capabilities.search || !this.connected.groups.includes(selected) || !query.value.trim()) return;
       const run = begin();
       search.disabled = true; connect.disabled = true;
       list.empty(); statusEl.setText("Searching...");
       try {
-        const facts = await this.bridge.client().search(selected, query.value.trim(), run.signal);
+        const { facts, candidateLimitReached } = await this.bridge.client().search(
+          selected, query.value.trim(), activeOnly, run.signal);
         if (run.signal.aborted || selected !== group.value) return;
-        const visible = facts.filter(fact => include.checked || isActive(fact));
+        const visible = facts.filter(fact => !activeOnly || isActive(fact));
         for (const fact of visible) {
           const item = list.createEl("li");
           item.createEl("small", { text: isHistorical(fact) ? "Historical" : isActive(fact) ? "Active" : "Scheduled" });
@@ -200,7 +202,10 @@ class GraphitiView extends ItemView {
           item.createEl("small", { text: [fact.valid_at && "From " + fact.valid_at,
             fact.invalid_at && "Invalidated " + fact.invalid_at, fact.expired_at && "Expired " + fact.expired_at].filter(Boolean).join(" · ") });
         }
-        statusEl.setText(visible.length + " matching facts");
+        const summary = visible.length + " matching facts";
+        statusEl.setText(candidateLimitReached
+          ? summary + " in the results checked. Refine your search to look for more."
+          : summary);
       } catch (error) {
         if (!run.signal.aborted) statusEl.setText(error instanceof Error ? error.message : "Search failed.");
       } finally {

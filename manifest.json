@@ -1,7 +1,7 @@
 {
   "id": "graphiti-bridge",
   "name": "Graphiti Bridge",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "minAppVersion": "1.14.4",
   "description": "Search every note in your vault locally and explore facts from a local Graphiti service.",
   "author": "Rander Carrijo",
